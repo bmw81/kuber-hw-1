@@ -26,12 +26,18 @@
 - добавить локального пользователя в группу `sudo usermod -a -G microk8s $USER`,
 - изменить права на папку с конфигурацией `sudo chown -f -R $USER ~/.kube`.
 - перезапуск созданной группы `newgrp microk8s`
+- создать файл конфигурации $HOME/.kube/config:
+```
+microk8s config > ~/.kube/config
+```
 
 2. Полезные команды:
 
 - проверить статус `microk8s status --wait-ready`;
 ![microk8s status --wait-ready](./img/microk8s_status_--wait-ready.png)
 - подключиться к microK8s и получить информацию можно через команду `microk8s command`, например, `microk8s kubectl get nodes`;
+
+`Это подключение через kubectl, поставляемый вместе с microk8s`
 ![microk8s commands](./img/mk8s_commands.png)
 ![get nodes](./img/get_nodes.png)
 - включить addon можно через команду `microk8s enable`;
@@ -57,6 +63,11 @@
 - `sudo mv ./kubectl /usr/local/bin/kubectl`;
 - настройка автодополнения в текущую сессию bash `source <(kubectl completion bash)`;
 - добавление автодополнения в командную оболочку bash `echo "source <(kubectl completion bash)" >> ~/.bashrc`.
+- Проверка доступности кластера из установленного kubectl:
+```
+kubectl get nodes
+```
+![Kubectl get nodes](./img/get_nodes_from_kctl.png)
 ---
 
 ### Задание 1. Установка MicroK8S
@@ -67,6 +78,24 @@
 microk8s enable dashboard
 ```
 ![dashboard enable](./img/dashboard_enable.png)
+
+`Как видно репозиторий dashboard не доступен. Вместо него можно установить Headlamp:`
+- Информация о Headlamp: https://headlamp.dev/ 
+- Создать манифест по развертыванию Headlamp внутри кластера:
+
+[Файл манифеста Headlamp](headlamp-fixed.yaml)
+
+- Применить манифест:
+```
+microk8s kubectl apply -f headlamp-fixed.yaml
+```
+- Проверить, что код запустился:
+```
+microk8s kubectl get pods -n kube-system -l app=headlamp
+microk8s kubectl logs -n kube-system -l app=headlamp --tail=20
+```
+![Kubectl logs](./img/kubectl_logs.png)
+
 3. Сгенерировать сертификат для подключения к внешнему ip-адресу. 
 
 `Был сгенерирован выше`
@@ -80,5 +109,22 @@ microk8s enable dashboard
 `Установлен выше`
 
 2. Настроить локально подключение к кластеру.
+
+`Выше есть результат команды kubectl get nodes`
+
 3. Подключиться к дашборду с помощью port-forward.
-![Get nodes](./img/get_nodes-2.png)
+```
+microk8s kubectl port-forward -n kube-system service/headlamp 10443:80
+```
+- В браузере открыть: `http://localhost:10443`
+
+![Headlamp start page](./img/hl-start_page.png)
+
+- Получить токен для входа:
+```
+microk8s kubectl create token headlamp-admin -n kube-system
+```
+- Полученный токен вставить поле на стартовой странице Headlamp
+- Откроется доступ к мониторингу кластера:
+
+![Headlamp page](./img/hl_page.png)
